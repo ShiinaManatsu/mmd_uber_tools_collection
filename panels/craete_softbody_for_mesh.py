@@ -18,7 +18,7 @@ def string_to_array(s, delimiter=None):
 
 
 class SoftbodyForMeshProperty(bpy.types.PropertyGroup):
-    total_vertices: IntProperty(default=800, name="Proxy Mesh Vertex Count")
+    total_vertices: IntProperty(default=500, name="Proxy Mesh Vertex Count")
 
     vertex_group: StringProperty(default="", name="Vertex Group")
     vertex_group_0: StringProperty(default="胸上2.L", name="Vertex Group_0")
@@ -30,29 +30,6 @@ class SoftbodyForMeshProperty(bpy.types.PropertyGroup):
         name="adaptive_size", default=50, min=0, max=100, step=0.5, precision=0, subtype='PERCENTAGE')
 
     deform_name: StringProperty(default="", name="Deform Name")
-
-    compensate_softbody_drop: BoolProperty(
-        default=True, name="CompensateSoftbodyDrop")
-
-    compensate_softbody_drop_weight: FloatProperty(
-        default=0.5, min=0, max=1, name="CompensateSoftbodyDropWeight")
-
-    compensate_softbody_drop_weight: FloatProperty(
-        default=0.5, min=0, max=1, name="CompensateSoftbodyDropWeight")
-
-    is_compensate_called: BoolProperty(
-        default=False, name="IsCompensateCalled")
-
-
-# class AddVertexGroupSlot(bpy.types.Operator):
-#     bl_idname = "ubertools.add_vertex_group_slot"
-#     bl_label = "Add Vertex Group Slot"
-#     bl_description = "Config cloth for breast."
-#     bl_options = {'REGISTER', 'UNDO'}
-
-
-#     def execute(self, context):
-#         pass
 
 
 class CreateClothForBreastPanel(bpy.types.Panel):
@@ -79,9 +56,6 @@ class CreateClothForBreastPanel(bpy.types.Panel):
         #     layout.
         layout.prop(breast_props, "vertex_group_0")
         layout.prop(breast_props, "vertex_group_1")
-
-        layout.prop(breast_props, "compensate_softbody_drop")
-        layout.prop(breast_props, "compensate_softbody_drop_weight")
         layout.separator()
 
         layout.operator(CreateClothForBreast.bl_idname)
