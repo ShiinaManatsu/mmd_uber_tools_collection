@@ -189,27 +189,41 @@ def add_softbody(obj: bpy.types.Object):
     select_obj(obj)
     bpy.ops.object.modifier_add(type='SOFT_BODY')
     softbody: bpy.types.SoftBodyModifier = bpy.context.object.modifiers[-1]
-    softbody.settings.vertex_group_goal = "BreastGoal"
-    softbody.settings.mass = 1.25
-    softbody.settings.goal_friction = 0.75
 
-    softbody.settings.goal_min = 0.5
-    softbody.settings.goal_max = 1
+    softbody.settings.friction = 30
+    softbody.settings.mass = 2
+
+    softbody.settings.vertex_group_goal = "BreastGoal"
+
+    softbody.settings.goal_spring = 0.2
+    softbody.settings.goal_friction = 10
+
     softbody.settings.goal_default = 1
+    softbody.settings.goal_min = 0
+    softbody.settings.goal_max = 1
 
     softbody.settings.use_edges = True
-    softbody.settings.pull = 0.16
-    softbody.settings.push = 0.8
+    softbody.settings.pull = 0.4
+    softbody.settings.push = 0.6
     softbody.settings.damping = 10
     softbody.settings.plastic = 0
-    softbody.settings.bend = 0.001
+    softbody.settings.bend = 0
+    softbody.settings.spring_length = 0
+
+    softbody.settings.use_edge_collision = False
+    softbody.settings.use_face_collision = False
+
+    softbody.settings.use_stiff_quads = False
 
     softbody.settings.use_self_collision = True
-    softbody.settings.ball_size = 0.45
-    softbody.settings.effector_weights.gravity = 0.3
-    softbody.settings.use_edge_collision = True
+    # softbody.settings.ball_size = 0.45
 
-    softbody.point_cache.frame_end = 9999
+    softbody.settings.effector_weights.gravity = 0.3
+
+    if bpy.context.scene.frame_end < 300:
+        softbody.point_cache.frame_end = 9999
+    else:
+        softbody.point_cache.frame_end = bpy.context.scene.frame_end
 
 
 def switch_to_physics():
@@ -358,25 +372,12 @@ class CreateClothForBreast(bpy.types.Operator):
         create_vertex_group_for_breast_dynamic(
             self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal")
 
-        #   Config source mesh
-        select_obj(self.separated_mesh)
-
-        bpy.ops.object.modifier_add(type='SURFACE_DEFORM')
-        deform: bpy.types.SurfaceDeformModifier = bpy.context.object.modifiers[-1]
-        deform.target = self.fine_remeshed_mesh
-        deform.vertex_group = "BreastDynamicGoal"
-        deform.use_sparse_bind = True
-        bpy.context.scene.softbody_mesh.deform_name = deform.name
-        bpy.ops.object.surfacedeform_bind(modifier=deform.name)
-        self.separated_mesh.hide_set(False)
-        bpy.data.objects.remove(
-            self.breast_mesh_for_remesh, do_unlink=True)
-
         deformer = ensure_softbody_deformer()
 
         select_obj(self.fine_remeshed_mesh)
 
-        tetMesh = createTets(12, math.pow(10.0, -3), True, 0.8)
+        density = bpy.context.scene.softbody_mesh.tets_density
+        tetMesh = createTets(density, math.pow(10.0, -3), True, 0.8)
         self.tet_ref_mesh = object_utils.object_data_add(bpy.context, tetMesh)
         self.tet_ref_mesh.name = "SoftbodyRef"
 
@@ -400,17 +401,33 @@ class CreateClothForBreast(bpy.types.Operator):
         armature: bpy.types.ArmatureModifier = bpy.context.object.modifiers[-1]
         armature.object = self.armatureObj
 
-        go: bpy.types.NodesModifier = bpy.context.active_object.modifiers.new(
+        triangulate: bpy.types.TriangulateModifier = self.fine_remeshed_mesh.modifiers.new(
+            "Triangulate", "TRIANGULATE")
+        triangulate.quad_method = "BEAUTY"
+        triangulate.ngon_method = "BEAUTY"
+
+        go: bpy.types.NodesModifier = self.fine_remeshed_mesh.modifiers.new(
             "SoftbodyDeform", "NODES")
         go.node_group = deformer
         go["Socket_1"] = self.tet_ref_mesh
         go["Socket_2"] = self.tet_mesh
 
-        smooth: bpy.types.SmoothModifier = bpy.context.active_object.modifiers.new(
-            "SoftbodySmooth", "SMOOTH")
-        smooth.factor = 1
-        smooth.iterations = 2
-        smooth.vertex_group = "BreastDynamicGoal"
+        bpy.types.SmoothModifier = self.fine_remeshed_mesh.modifiers.new(
+            "SoftbodySmooth", "CORRECTIVE_SMOOTH")
+
+        #   Config source mesh
+        select_obj(self.separated_mesh)
+
+        bpy.ops.object.modifier_add(type='SURFACE_DEFORM')
+        deform: bpy.types.SurfaceDeformModifier = bpy.context.object.modifiers[-1]
+        deform.target = self.fine_remeshed_mesh
+        deform.vertex_group = "BreastDynamicGoal"
+        deform.use_sparse_bind = True
+        bpy.context.scene.softbody_mesh.deform_name = deform.name
+        bpy.ops.object.surfacedeform_bind(modifier=deform.name)
+        self.separated_mesh.hide_set(False)
+        bpy.data.objects.remove(
+            self.breast_mesh_for_remesh, do_unlink=True)
 
         self.fine_remeshed_mesh.hide_render = True
         self.fine_remeshed_mesh.hide_viewport = True

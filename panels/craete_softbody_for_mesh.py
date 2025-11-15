@@ -19,6 +19,7 @@ def string_to_array(s, delimiter=None):
 
 class SoftbodyForMeshProperty(bpy.types.PropertyGroup):
     total_vertices: IntProperty(default=500, name="Proxy Mesh Vertex Count")
+    tets_density: IntProperty(default=10, name="Tets Density")
 
     vertex_group: StringProperty(default="", name="Vertex Group")
     vertex_group_0: StringProperty(default="胸上2.L", name="Vertex Group_0")
@@ -48,6 +49,7 @@ class CreateClothForBreastPanel(bpy.types.Panel):
         layout = self.layout
 
         layout.prop(breast_props, "total_vertices")
+        layout.prop(breast_props, "tets_density")
 
         layout.separator()
 
