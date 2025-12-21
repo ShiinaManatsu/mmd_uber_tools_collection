@@ -190,8 +190,8 @@ def add_softbody(obj: bpy.types.Object):
     bpy.ops.object.modifier_add(type='SOFT_BODY')
     softbody: bpy.types.SoftBodyModifier = bpy.context.object.modifiers[-1]
 
-    softbody.settings.friction = 30
-    softbody.settings.mass = 2
+    softbody.settings.friction = 40
+    softbody.settings.mass = 1.2
 
     softbody.settings.vertex_group_goal = "BreastGoal"
 
@@ -203,8 +203,8 @@ def add_softbody(obj: bpy.types.Object):
     softbody.settings.goal_max = 1
 
     softbody.settings.use_edges = True
-    softbody.settings.pull = 0.4
-    softbody.settings.push = 0.6
+    softbody.settings.pull = 0.2
+    softbody.settings.push = 0.3
     softbody.settings.damping = 10
     softbody.settings.plastic = 0
     softbody.settings.bend = 0

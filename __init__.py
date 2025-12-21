@@ -7,8 +7,8 @@ bl_info = {
     "name": "MMD Uber Tools Collection",
     "author": "ShiinaManatsu",
     "description": "MMD pipline tools collection",
-    "blender": (3, 3, 0),
-    "version": (0, 0, 3),
+    "blender": (5, 0, 0),
+    "version": (0, 4, 1),
     "location": "",
     "warning": "",
     "category": "Generic"
