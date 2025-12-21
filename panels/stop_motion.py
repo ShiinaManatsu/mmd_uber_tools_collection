@@ -6,7 +6,7 @@ class VMDStopMotionPanel(bpy.types.Panel):
     bl_label = 'Vmd Stopmotion'
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "MMD"
+    bl_category = "MMD UTC"
 
     def draw(self, context):
         layout = self.layout

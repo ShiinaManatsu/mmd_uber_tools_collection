@@ -6,6 +6,11 @@ from bpy_extras import object_utils
 from ..operators.Tetrahedralizer import createTets
 
 
+def clamp(value, min_val, max_val):
+    """Clamps a value within a specified range [min_val, max_val]."""
+    return max(min_val, min(value, max_val))
+
+
 def get_vertex_group_range(mesh: bpy.types.Mesh, group: bpy.types.VertexGroup) -> tuple[float, float]:
     range_min = 1
     range_max = 0
@@ -30,35 +35,57 @@ def normalize_value(value, original_min, original_max):
     return max(0, min(1, normalized))
 
 
-def create_vertex_group_for_breast_dynamic(obj: bpy.types.Object, src_group_names, dest_group_name):
+def create_vertex_group_for_breast_dynamic(obj: bpy.types.Object, src_group_names, dest_group_name, normalize=False, curve_mul=1.0, curve_pow=1.0):
 
     # Create a new vertex group (or clear if it exists)
     dest_group = obj.vertex_groups.get(dest_group_name)
+
     if dest_group:
         obj.vertex_groups.remove(dest_group)
     dest_group = obj.vertex_groups.new(name=dest_group_name)
 
     # Get mesh data for weight access
     mesh = obj.data
-    range_min = 1
-    range_max = 0
-    for src_group_name in src_group_names:
-        src_group = obj.vertex_groups.get(src_group_name)
-        rmin, rmax = get_vertex_group_range(mesh, src_group)
-        range_min = min(range_min, rmin)
-        range_max = max(range_max, rmax)
 
-    # Iterate through all vertices and copy/invert weights
+    # Combine weights from source groups
     for vert in mesh.vertices:
         for src_group_name in src_group_names:
             src_group = obj.vertex_groups.get(src_group_name)
             try:
                 # Get original weight (default to 0.0 if not in group)
-                original_weight = src_group.weight(vert.index)
-                original_weight = normalize_value(
-                    original_weight*1.5, range_min, range_max)
-                original_weight = pow(original_weight, 0.2)
-                dest_group.add([vert.index], original_weight, 'REPLACE')
+                src_weight = src_group.weight(vert.index)
+                try:
+                    dest_weight = dest_group.weight(vert.index)
+                except RuntimeError:
+                    dest_weight = src_weight
+                dest_group.add([vert.index], max(
+                    src_weight, dest_weight), 'REPLACE')
+            except RuntimeError:
+                pass
+
+    if normalize:
+        bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
+        obj.vertex_groups.active_index = dest_group.index
+        bpy.ops.object.vertex_group_normalize()
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+    if curve_mul != 1.0:
+        # pow weights again for better effect
+        for vert in mesh.vertices:
+            try:
+                dest_weight = dest_group.weight(vert.index)
+                dest_weight = clamp(dest_weight * curve_mul, 0.0, 1.0)
+                dest_group.add([vert.index], dest_weight, 'REPLACE')
+            except RuntimeError:
+                pass
+
+    if curve_pow != 1.0:
+        # pow weights again for better effect
+        for vert in mesh.vertices:
+            try:
+                dest_weight = dest_group.weight(vert.index)
+                dest_weight = pow(dest_weight, curve_pow)
+                dest_group.add([vert.index], dest_weight, 'REPLACE')
             except RuntimeError:
                 pass
 
@@ -370,7 +397,7 @@ class CreateClothForBreast(bpy.types.Operator):
         self.create_softbody_goal(self.fine_remeshed_mesh)
 
         create_vertex_group_for_breast_dynamic(
-            self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal")
+            self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.5, curve_pow=0.2)
 
         deformer = ensure_softbody_deformer()
 
@@ -486,8 +513,6 @@ class CreateClothForBreast(bpy.types.Operator):
 
         #   Add deform vertex group
         self.create_softbody_goal(self.separated_mesh)
-        create_vertex_group_for_breast_dynamic(
-            self.separated_mesh, [vertex_group_0, vertex_group_1], "BreastDynamicGoal")
 
         breast_combined_name = self.separated_mesh.vertex_groups.new(
             name="BreastWeightCombined").name
@@ -495,6 +520,9 @@ class CreateClothForBreast(bpy.types.Operator):
                         breast_combined_name, vertex_group_0)
         self.mix_weight(self.separated_mesh,
                         breast_combined_name, vertex_group_1)
+
+        create_vertex_group_for_breast_dynamic(
+            self.separated_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.5, curve_pow=0.2)
 
         #   Duplicate for remeshing
         select_obj(self.separated_mesh)

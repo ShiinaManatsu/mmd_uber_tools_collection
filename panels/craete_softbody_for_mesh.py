@@ -38,7 +38,7 @@ class CreateClothForBreastPanel(bpy.types.Panel):
     bl_label = 'Softbody'
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "MMD"
+    bl_category = "MMD UTC"
 
     def draw(self, context):
         breast_props: SoftbodyForMeshProperty = bpy.context.scene.softbody_mesh

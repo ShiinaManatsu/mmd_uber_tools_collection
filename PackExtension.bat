@@ -1,0 +1,1 @@
+"D:\Games\SteamLibrary\steamapps\common\Blender\blender.exe" --command extension build

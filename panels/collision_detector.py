@@ -8,7 +8,7 @@ class CollisionDetectionPanel(bpy.types.Panel):
     bl_idname = "UBERTOOLS_PT_CollisionDetection"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "MMD"  # SideBar Name
+    bl_category = "MMD UTC"  # SideBar Name
 
     # 2. Draw UI Function
     def draw(self, context):
