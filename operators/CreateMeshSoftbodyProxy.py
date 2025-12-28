@@ -279,6 +279,7 @@ class CreateClothForBreast(bpy.types.Operator):
     remeshed_mesh = []
 
     separated_mesh: bpy.types.Object = None
+    deform_applied_mesh: bpy.types.Object = None
     armatureObj: bpy.types.Object = None
     breast_mesh_for_remesh: bpy.types.Object = None
 
@@ -397,7 +398,7 @@ class CreateClothForBreast(bpy.types.Operator):
         self.create_softbody_goal(self.fine_remeshed_mesh)
 
         create_vertex_group_for_breast_dynamic(
-            self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.5, curve_pow=0.2)
+            self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.2, curve_pow=0.2)
 
         deformer = ensure_softbody_deformer()
 
@@ -492,7 +493,6 @@ class CreateClothForBreast(bpy.types.Operator):
 
         bpy.ops.mesh.select_all(action='SELECT')
         # bpy.ops.mesh.remove_doubles()
-
         bpy.ops.mesh.select_all(action='DESELECT')
 
         mesh_obj.vertex_groups.active_index = mesh_obj.vertex_groups[vertex_group_0].index
@@ -522,12 +522,13 @@ class CreateClothForBreast(bpy.types.Operator):
                         breast_combined_name, vertex_group_1)
 
         create_vertex_group_for_breast_dynamic(
-            self.separated_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.5, curve_pow=0.2)
+            self.separated_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.2, curve_pow=0.2)
 
         #   Duplicate for remeshing
         select_obj(self.separated_mesh)
         bpy.ops.object.duplicate()
         self.breast_mesh_for_remesh = bpy.context.active_object
+        bpy.ops.object.convert(target='MESH')
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_mode(type="VERT")
         bpy.ops.mesh.select_all(action='DESELECT')
