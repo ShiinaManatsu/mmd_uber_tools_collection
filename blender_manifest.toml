@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "mmd_uber_tools_collection"
-version = "0.4.1"
+version = "0.5.1"
 name = "MMD Uber Tools Collection"
 tagline = "MMD pipline tools collection"
 maintainer = "ShiinaManatsu"

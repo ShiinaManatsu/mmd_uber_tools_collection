@@ -1,4 +1,5 @@
 import math
+import os
 import bpy
 import bmesh
 from bpy_extras import object_utils
@@ -100,107 +101,14 @@ def select_obj(obj: bpy.types.Object):
     obj.select_set(True)
 
 
-def ensure_softbody_deformer() -> bpy.types.NodeTree:
-    if bpy.data.node_groups.find("SoftbodyDeformGroup") != -1:
-        return bpy.data.node_groups.get("SoftbodyDeformGroup")
-    # Create a new node group
-    node_group = bpy.data.node_groups.new(
-        "SoftbodyDeformGroup", 'GeometryNodeTree')
-
-    # Clear default nodes in the new node group (if any)
-    for n in node_group.nodes:
-        node_group.nodes.remove(n)
-
-    nodes = node_group.nodes
-    links = node_group.links
-
-    # === Create Nodes ===
-    group_in: bpy.types.NodeGroupInput = nodes.new("NodeGroupInput")
-    group_in.location = (-600, 0)
-
-    group_out: bpy.types.NodeGroupOutput = nodes.new("NodeGroupOutput")
-    group_out.location = (600, 0)
-
-    # Create the actual geometry and object info nodes
-    object_info_ref = nodes.new("GeometryNodeObjectInfo")
-    object_info_ref.location = (-400, 200)
-    object_info_ref.inputs[1].default_value = False  # Original space
-
-    object_info_softbody = nodes.new("GeometryNodeObjectInfo")
-    object_info_softbody.location = (-400, -200)
-    object_info_softbody.inputs[1].default_value = False  # Original space
-
-    position_node = nodes.new("GeometryNodeInputPosition")
-    position_node.location = (-200, -400)
-
-    sample_nearest = nodes.new("GeometryNodeSampleNearest")
-    sample_nearest.location = (0, -200)
-    sample_nearest.domain = 'POINT'
-
-    sample_index = nodes.new("GeometryNodeSampleIndex")
-    sample_index.location = (200, 0)
-    sample_index.data_type = 'FLOAT_VECTOR'
-    sample_index.domain = 'POINT'
-
-    set_position = nodes.new("GeometryNodeSetPosition")
-    set_position.location = (400, 0)
-
-    # === Define Inputs and Outputs via the NodeGroupInput and NodeGroupOutput ===
-    # Inputs are attached to the Group Input node
-    # This step must be done **after** creating the group input node.
-    node_group.interface.new_socket(
-        name="Geometry",
-        in_out='INPUT',
-        socket_type='NodeSocketGeometry'  # Example: Float socket
-    )
-    node_group.interface.new_socket(
-        name="SoftbodyRef",
-        in_out='INPUT',
-        socket_type='NodeSocketObject'  # Example: Float socket
-    )
-    node_group.interface.new_socket(
-        name="Softbody",
-        in_out='INPUT',
-        socket_type='NodeSocketObject'  # Example: Float socket
-    )
-
-    node_group.interface.new_socket(
-        name="Geometry",
-        in_out='OUTPUT',
-        socket_type='NodeSocketGeometry'  # Example: Float socket
-    )
-
-    # === Make Links ===
-    # Link Group Input to Set Position Geometry
-    links.new(group_in.outputs["Geometry"], set_position.inputs["Geometry"])
-    links.new(set_position.outputs["Geometry"], group_out.inputs["Geometry"])
-
-    # Link Group Input Softbody and SoftbodyRef to Object Info nodes
-    links.new(group_in.outputs["SoftbodyRef"],
-              object_info_ref.inputs["Object"])
-    links.new(group_in.outputs["Softbody"],
-              object_info_softbody.inputs["Object"])
-
-    # Sample Nearest setup
-    links.new(object_info_ref.outputs["Geometry"],
-              sample_nearest.inputs["Geometry"])
-    links.new(position_node.outputs["Position"],
-              sample_index.inputs["Value"])
-
-    # Sample Index setup
-    links.new(
-        object_info_softbody.outputs["Geometry"], sample_index.inputs["Geometry"])
-    links.new(sample_nearest.outputs["Index"], sample_index.inputs["Index"])
-    links.new(
-        object_info_softbody.outputs["Geometry"], sample_index.inputs["Geometry"])
-
-    # Connect Sample Index result to Set Position
-    links.new(sample_index.outputs["Value"], set_position.inputs["Position"])
-
-    # Connect Group Input Geometry to Set Position
-    links.new(group_in.outputs["Geometry"], set_position.inputs["Geometry"])
-
-    return node_group
+def load_geometry_node_from_package(group_name: str) -> bpy.types.NodeTree:
+    from .. import PACKAGE_PATH
+    filepath = os.path.join(PACKAGE_PATH, 'blends', 'GeometryNodes.blend')
+    print(f"Loading geometry node group from: {filepath}")
+    if group_name not in bpy.data.node_groups:
+        with bpy.data.libraries.load(filepath, link=False) as (data_from, data_to):
+            data_to.node_groups.append(group_name)
+    return bpy.data.node_groups.get(group_name)
 
 
 def transfer_vertex_group_weights(obj_from: bpy.types.Object, obj_to: bpy.types.Object):
@@ -217,8 +125,8 @@ def add_softbody(obj: bpy.types.Object):
     bpy.ops.object.modifier_add(type='SOFT_BODY')
     softbody: bpy.types.SoftBodyModifier = bpy.context.object.modifiers[-1]
 
-    softbody.settings.friction = 40
-    softbody.settings.mass = 1.2
+    softbody.settings.friction = 15
+    softbody.settings.mass = 0.8
 
     softbody.settings.vertex_group_goal = "BreastGoal"
 
@@ -230,8 +138,9 @@ def add_softbody(obj: bpy.types.Object):
     softbody.settings.goal_max = 1
 
     softbody.settings.use_edges = True
-    softbody.settings.pull = 0.2
-    softbody.settings.push = 0.3
+    softbody.settings.vertex_group_spring = "Surface"
+    softbody.settings.pull = 0.3
+    softbody.settings.push = 0.4
     softbody.settings.damping = 10
     softbody.settings.plastic = 0
     softbody.settings.bend = 0
@@ -240,7 +149,7 @@ def add_softbody(obj: bpy.types.Object):
     softbody.settings.use_edge_collision = False
     softbody.settings.use_face_collision = False
 
-    softbody.settings.use_stiff_quads = False
+    softbody.settings.use_stiff_quads = True
 
     softbody.settings.use_self_collision = True
     # softbody.settings.ball_size = 0.45
@@ -251,6 +160,26 @@ def add_softbody(obj: bpy.types.Object):
         softbody.point_cache.frame_end = 9999
     else:
         softbody.point_cache.frame_end = bpy.context.scene.frame_end
+
+
+def setup_softbody_edge_vertex_group(obj: bpy.types.Object, dest_group_name="Surface"):
+    obj.vertex_groups.new(name=dest_group_name)
+
+
+def setup_softbody_edge_weight(obj: bpy.types.Object, target: bpy.types.Object, modifier_name="SurfWeight", show=True, apply=False):
+    select_obj(obj)
+    find_surf = load_geometry_node_from_package("FindSurf")
+
+    go: bpy.types.NodesModifier = obj.modifiers.new(
+        modifier_name, "NODES")
+    go.node_group = find_surf
+    go["Socket_2"] = target
+    go["Socket_3"] = bpy.context.scene.softbody_mesh.tets_edge_weight
+    if not show:
+        go.show_viewport = False
+        go.show_render = False
+    if apply:
+        bpy.ops.object.modifier_apply(modifier=go.name)
 
 
 def switch_to_physics():
@@ -371,7 +300,6 @@ class CreateClothForBreast(bpy.types.Operator):
         bpy.ops.object.modifier_apply(modifier=weight_mix.name)
 
     def after_remesh(self):
-
         self.fine_remeshed_mesh = bpy.context.active_object
 
         for m in self.remeshed_mesh[:-1]:
@@ -400,7 +328,7 @@ class CreateClothForBreast(bpy.types.Operator):
         create_vertex_group_for_breast_dynamic(
             self.fine_remeshed_mesh, ["BreastWeightCombined"], "BreastDynamicGoal", normalize=True, curve_mul=1.2, curve_pow=0.2)
 
-        deformer = ensure_softbody_deformer()
+        deformer = load_geometry_node_from_package("SoftbodyDeform")
 
         select_obj(self.fine_remeshed_mesh)
 
@@ -421,7 +349,12 @@ class CreateClothForBreast(bpy.types.Operator):
         bpy.ops.object.duplicate()
         self.tet_mesh = bpy.context.active_object
         self.tet_mesh.name = "Softbody"
+        setup_softbody_edge_vertex_group(self.tet_mesh, "Surface")
         add_softbody(self.tet_mesh)
+        setup_softbody_edge_weight(
+            self.tet_mesh, self.fine_remeshed_mesh, apply=True)
+        # setup_softbody_edge_weight(
+        #     self.tet_mesh, self.fine_remeshed_mesh, show=False)
 
         select_obj(self.fine_remeshed_mesh)
 
@@ -437,8 +370,8 @@ class CreateClothForBreast(bpy.types.Operator):
         go: bpy.types.NodesModifier = self.fine_remeshed_mesh.modifiers.new(
             "SoftbodyDeform", "NODES")
         go.node_group = deformer
-        go["Socket_1"] = self.tet_ref_mesh
-        go["Socket_2"] = self.tet_mesh
+        go["Socket_2"] = self.tet_ref_mesh
+        go["Socket_3"] = self.tet_mesh
 
         bpy.types.SmoothModifier = self.fine_remeshed_mesh.modifiers.new(
             "SoftbodySmooth", "CORRECTIVE_SMOOTH")
@@ -469,6 +402,9 @@ class CreateClothForBreast(bpy.types.Operator):
         switch_to_physics()
 
     def execute(self, context):
+        if bpy.context.active_object == 'MESH':
+            return {"CANCELLED"}
+
         self.remesh_times = 0
         self.remeshed_mesh = []
         self.separated_mesh = None
@@ -528,6 +464,7 @@ class CreateClothForBreast(bpy.types.Operator):
         select_obj(self.separated_mesh)
         bpy.ops.object.duplicate()
         self.breast_mesh_for_remesh = bpy.context.active_object
+        # bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
         bpy.ops.object.convert(target='MESH')
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_mode(type="VERT")

@@ -319,7 +319,14 @@ def doRemeshing_Start(theOp, context):
     settings_file.write("UseIndexedNormals=%d\n" % False)
     settings_file.write("AutoDetectHardEdges=%d\n" % True)
 
-    symAxisText = 'X'
+    symAxisText = ''
+    if getattr(props, 'symmetry_x'):
+        symAxisText = symAxisText + 'X'
+    if getattr(props, 'symmetry_y'):
+        symAxisText = symAxisText + 'Y'
+    if getattr(props, 'symmetry_z'):
+        symAxisText = symAxisText + 'Z'
+        
     settings_file.write('SymAxis=%s\n' % symAxisText)
     settings_file.write("SymLocal=1\n")
 
