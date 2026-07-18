@@ -226,7 +226,8 @@ class CreateClothForBreast(bpy.types.Operator):
             bpy.types.Scene.remesh_callback = self.excute_remesh_loop
             bpy.ops.ubertools.remesh()
         else:
-            del bpy.types.Scene.remesh_callback
+            if hasattr(bpy.types.Scene, "remesh_callback"):
+                del bpy.types.Scene.remesh_callback
             self.after_remesh()
 
     def volume_to_mass(self, obj: bpy.types.Object) -> float:
@@ -350,6 +351,7 @@ class CreateClothForBreast(bpy.types.Operator):
         self.tet_mesh = bpy.context.active_object
         self.tet_mesh.name = "Softbody"
         setup_softbody_edge_vertex_group(self.tet_mesh, "Surface")
+        delete_loose(self.tet_mesh)
         add_softbody(self.tet_mesh)
         setup_softbody_edge_weight(
             self.tet_mesh, self.fine_remeshed_mesh, apply=True)
@@ -357,6 +359,7 @@ class CreateClothForBreast(bpy.types.Operator):
         #     self.tet_mesh, self.fine_remeshed_mesh, show=False)
 
         select_obj(self.fine_remeshed_mesh)
+        delete_loose(self.fine_remeshed_mesh)
 
         bpy.ops.object.modifier_add(type='ARMATURE')
         armature: bpy.types.ArmatureModifier = bpy.context.object.modifiers[-1]
@@ -435,6 +438,7 @@ class CreateClothForBreast(bpy.types.Operator):
         bpy.ops.object.vertex_group_select()
         mesh_obj.vertex_groups.active_index = mesh_obj.vertex_groups[vertex_group_1].index
         bpy.ops.object.vertex_group_select()
+        bpy.ops.mesh.remove_doubles()
         # bpy.ops.mesh.select_mode(use_extend=False, use_expand=False, type='FACE')
 
         #   expand select to hide deform artifacts

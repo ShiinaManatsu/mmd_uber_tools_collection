@@ -18,6 +18,5 @@ paths_exclude_pattern = ["__pycache__/", ".*", "*.zip", ".bat"]
 platforms = ["windows-x64"]
 wheels = [
     "./wheels/colorama-0.4.6-py2.py3-none-any.whl",
-    "./wheels/pyperclip-1.11.0-py3-none-any.whl",
     "./wheels/tqdm-4.67.1-py3-none-any.whl",
 ]
