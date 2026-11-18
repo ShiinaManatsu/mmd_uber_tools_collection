@@ -125,13 +125,13 @@ def add_softbody(obj: bpy.types.Object):
     bpy.ops.object.modifier_add(type='SOFT_BODY')
     softbody: bpy.types.SoftBodyModifier = bpy.context.object.modifiers[-1]
 
-    softbody.settings.friction = 15
-    softbody.settings.mass = 0.8
+    softbody.settings.friction = 20
+    softbody.settings.mass = 1.6
 
     softbody.settings.vertex_group_goal = "BreastGoal"
 
-    softbody.settings.goal_spring = 0.2
-    softbody.settings.goal_friction = 10
+    softbody.settings.goal_spring = 0.1
+    softbody.settings.goal_friction = 0.1
 
     softbody.settings.goal_default = 1
     softbody.settings.goal_min = 0
@@ -139,12 +139,14 @@ def add_softbody(obj: bpy.types.Object):
 
     softbody.settings.use_edges = True
     softbody.settings.vertex_group_spring = "Surface"
-    softbody.settings.pull = 0.3
-    softbody.settings.push = 0.4
+    softbody.settings.pull = 0.7
+    softbody.settings.push = 0.2
     softbody.settings.damping = 10
     softbody.settings.plastic = 0
     softbody.settings.bend = 0
     softbody.settings.spring_length = 0
+
+    softbody.settings.shear = 0.1
 
     softbody.settings.use_edge_collision = False
     softbody.settings.use_face_collision = False
@@ -152,7 +154,7 @@ def add_softbody(obj: bpy.types.Object):
     softbody.settings.use_stiff_quads = True
 
     softbody.settings.use_self_collision = True
-    # softbody.settings.ball_size = 0.45
+    softbody.settings.collision_type = 'MINMAX'
 
     softbody.settings.effector_weights.gravity = 0.3
 
