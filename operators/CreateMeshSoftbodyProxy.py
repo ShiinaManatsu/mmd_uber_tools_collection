@@ -166,6 +166,14 @@ def setup_softbody_edge_vertex_group(obj: bpy.types.Object, dest_group_name="Sur
     obj.vertex_groups.new(name=dest_group_name)
 
 
+def set_geometry_node_input(modifier: bpy.types.NodesModifier, identifier: str, value):
+    # Blender 5.3 exposes modifier inputs as typed RNA properties.
+    if hasattr(modifier, "properties"):
+        getattr(modifier.properties.inputs, identifier).value = value
+    else:
+        modifier[identifier] = value
+
+
 def setup_softbody_edge_weight(obj: bpy.types.Object, target: bpy.types.Object, modifier_name="SurfWeight", show=True, apply=False):
     select_obj(obj)
     find_surf = load_geometry_node_from_package("FindSurf")
@@ -173,8 +181,8 @@ def setup_softbody_edge_weight(obj: bpy.types.Object, target: bpy.types.Object, 
     go: bpy.types.NodesModifier = obj.modifiers.new(
         modifier_name, "NODES")
     go.node_group = find_surf
-    go["Socket_2"] = target
-    go["Socket_3"] = bpy.context.scene.softbody_mesh.tets_edge_weight
+    set_geometry_node_input(go, "Socket_2", target)
+    set_geometry_node_input(go, "Socket_3", bpy.context.scene.softbody_mesh.tets_edge_weight)
     if not show:
         go.show_viewport = False
         go.show_render = False
@@ -373,8 +381,8 @@ class CreateClothForBreast(bpy.types.Operator):
         go: bpy.types.NodesModifier = self.fine_remeshed_mesh.modifiers.new(
             "SoftbodyDeform", "NODES")
         go.node_group = deformer
-        go["Socket_2"] = self.tet_ref_mesh
-        go["Socket_3"] = self.tet_mesh
+        set_geometry_node_input(go, "Socket_2", self.tet_ref_mesh)
+        set_geometry_node_input(go, "Socket_3", self.tet_mesh)
 
         bpy.types.SmoothModifier = self.fine_remeshed_mesh.modifiers.new(
             "SoftbodySmooth", "CORRECTIVE_SMOOTH")
