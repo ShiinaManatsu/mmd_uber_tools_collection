@@ -154,7 +154,7 @@ def add_softbody(obj: bpy.types.Object):
     softbody.settings.use_stiff_quads = True
 
     softbody.settings.use_self_collision = True
-    softbody.settings.collision_type = 'MINMAX'
+    softbody.settings.collision_type = 'AVERAGE'
 
     softbody.settings.effector_weights.gravity = 0.3
 
